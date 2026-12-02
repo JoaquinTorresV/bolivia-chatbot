@@ -294,7 +294,10 @@ async function processResponse(phone, conversationId, lead, displayName, history
     console.log(`[takeover] ${phone} — ${transfer.input?.reason}`);
     await setTakeover(phone, true);
     setHumanTag(phone, true).catch(() => {});
-    const farewell = 'Un momento, te conecto con nuestro equipo ahora mismo. En breve te responden 👋';
+    // Si Maya escribió texto en el mismo turno (ej. el cierre cordial de un lead
+    // no calificado por presupuesto), ese es el que se envía; el genérico es fallback.
+    const propio = response.content.find(b => b.type === 'text')?.text?.trim();
+    const farewell = propio || 'Un momento, te conecto con nuestro equipo ahora mismo. En breve te responden 👋';
     history.push({ role: 'assistant', content: farewell });
     await saveHistory(phone, history);
     await sendMessage(conversationId, farewell);
@@ -328,7 +331,7 @@ async function processResponse(phone, conversationId, lead, displayName, history
         if (check.ok) {
           results.push({
             type: 'tool_result', tool_use_id: block.id,
-            content: `DISPONIBLE. Pídele el email (si no lo tienes) y agenda con schedule_meeting usando este mismo startIso: ${startIso}`,
+            content: `DISPONIBLE para el ${check.label} (hora Bolivia). Al confirmar dile EXACTAMENTE ese día y fecha — NO deduzcas el día de la semana por tu cuenta. Pídele el email (si no lo tienes) y agenda con schedule_meeting usando este mismo startIso: ${startIso}`,
           });
         } else {
           let nearby = [];
@@ -389,8 +392,8 @@ async function processResponse(phone, conversationId, lead, displayName, history
           // evento (el link va en el recordatorio 1h antes; el event_id permite reagendar después)
           await setEstado(phone, 'agendado', startIso, meetLink, eventId).catch(() => {});
           confirmMsg = meetLink
-            ? `✅ Reunión agendada. Guarda este link de Google Meet para conectarte:\n${meetLink}\n\nTe lo recordaré antes de la reunión.`
-            : `✅ Reunión agendada. El equipo te enviará el link de Google Meet antes de la hora.`;
+            ? `✅ Reunión agendada para el ${check.label} (hora Bolivia). Guarda este link de Google Meet para conectarte:\n${meetLink}\n\nTe lo recordaré antes de la reunión.`
+            : `✅ Reunión agendada para el ${check.label} (hora Bolivia). El equipo te enviará el link de Google Meet antes de la hora.`;
           results.push({ type: 'tool_result', tool_use_id: block.id, content: 'agendado' });
         } catch (err) {
           console.error('[calendar] schedule error:', err.message);

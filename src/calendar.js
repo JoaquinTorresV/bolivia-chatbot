@@ -296,7 +296,16 @@ export async function checkSlot(startIso) {
     console.warn('[calendar] checkSlot freebusy fallo, se agenda sin verificar choque:', err.message);
   }
 
-  return { ok: true };
+  // Día/fecha RESUELTOS por el servidor (fuente de verdad). El modelo deduce mal el
+  // día de la semana (p.ej. decía "lunes 1" cuando el 1 era martes); devolverle este
+  // label lo obliga a confirmarle al prospecto el día correcto, no el que él calculó.
+  const label = new Intl.DateTimeFormat('es-CL', {
+    weekday: 'long', day: 'numeric', month: 'long',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+    timeZone: TIMEZONE,
+  }).format(start);
+
+  return { ok: true, label, iso: start.toISOString() };
 }
 
 function extractMeetLink(eventData) {
