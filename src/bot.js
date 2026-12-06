@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE_PROMPT = readFileSync(join(__dirname, '../prompts/system.md'), 'utf-8');
 
 const anthropic = new Anthropic({ apiKey: (process.env.ANTHROPIC_API_KEY || '').trim() });
-const MODEL = 'claude-sonnet-4-5';
+const MODEL = 'claude-haiku-5-5';
 
 const TOOLS = [
   {
